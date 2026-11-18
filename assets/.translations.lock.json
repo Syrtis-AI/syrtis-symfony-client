@@ -1,0 +1,212 @@
+{
+    "pages/chat/index.ar.yml": {
+        "page_icon": {
+            "hash": "7e16cbe66028629caef3ef46c0f6f690",
+            "engine": "syrtis"
+        },
+        "page_title": {
+            "hash": "8791268559e3d5f94457350273abdb65",
+            "engine": "syrtis"
+        }
+    },
+    "pages/chat/index.bn.yml": {
+        "page_icon": {
+            "hash": "7e16cbe66028629caef3ef46c0f6f690",
+            "engine": "syrtis"
+        },
+        "page_title": {
+            "hash": "8791268559e3d5f94457350273abdb65",
+            "engine": "syrtis"
+        }
+    },
+    "pages/chat/index.de.yml": {
+        "page_icon": {
+            "hash": "7e16cbe66028629caef3ef46c0f6f690",
+            "engine": "syrtis"
+        },
+        "page_title": {
+            "hash": "8791268559e3d5f94457350273abdb65",
+            "engine": "syrtis"
+        }
+    },
+    "pages/chat/index.es.yml": {
+        "page_icon": {
+            "hash": "7e16cbe66028629caef3ef46c0f6f690",
+            "engine": "syrtis"
+        },
+        "page_title": {
+            "hash": "8791268559e3d5f94457350273abdb65",
+            "engine": "syrtis"
+        }
+    },
+    "pages/chat/index.fa.yml": {
+        "page_icon": {
+            "hash": "7e16cbe66028629caef3ef46c0f6f690",
+            "engine": "syrtis"
+        },
+        "page_title": {
+            "hash": "8791268559e3d5f94457350273abdb65",
+            "engine": "syrtis"
+        }
+    },
+    "pages/chat/index.fi.yml": {
+        "page_icon": {
+            "hash": "7e16cbe66028629caef3ef46c0f6f690",
+            "engine": "syrtis"
+        },
+        "page_title": {
+            "hash": "8791268559e3d5f94457350273abdb65",
+            "engine": "syrtis"
+        }
+    },
+    "pages/chat/index.he.yml": {
+        "page_icon": {
+            "hash": "7e16cbe66028629caef3ef46c0f6f690",
+            "engine": "syrtis"
+        },
+        "page_title": {
+            "hash": "8791268559e3d5f94457350273abdb65",
+            "engine": "syrtis"
+        }
+    },
+    "pages/chat/index.hi.yml": {
+        "page_icon": {
+            "hash": "7e16cbe66028629caef3ef46c0f6f690",
+            "engine": "syrtis"
+        },
+        "page_title": {
+            "hash": "8791268559e3d5f94457350273abdb65",
+            "engine": "syrtis"
+        }
+    },
+    "pages/chat/index.id.yml": {
+        "page_icon": {
+            "hash": "7e16cbe66028629caef3ef46c0f6f690",
+            "engine": "syrtis"
+        },
+        "page_title": {
+            "hash": "8791268559e3d5f94457350273abdb65",
+            "engine": "syrtis"
+        }
+    },
+    "pages/chat/index.it.yml": {
+        "page_icon": {
+            "hash": "7e16cbe66028629caef3ef46c0f6f690",
+            "engine": "syrtis"
+        },
+        "page_title": {
+            "hash": "8791268559e3d5f94457350273abdb65",
+            "engine": "syrtis"
+        }
+    },
+    "pages/chat/index.ja.yml": {
+        "page_icon": {
+            "hash": "7e16cbe66028629caef3ef46c0f6f690",
+            "engine": "syrtis"
+        },
+        "page_title": {
+            "hash": "8791268559e3d5f94457350273abdb65",
+            "engine": "syrtis"
+        }
+    },
+    "pages/chat/index.ko.yml": {
+        "page_icon": {
+            "hash": "7e16cbe66028629caef3ef46c0f6f690",
+            "engine": "syrtis"
+        },
+        "page_title": {
+            "hash": "8791268559e3d5f94457350273abdb65",
+            "engine": "syrtis"
+        }
+    },
+    "pages/chat/index.nl.yml": {
+        "page_icon": {
+            "hash": "7e16cbe66028629caef3ef46c0f6f690",
+            "engine": "syrtis"
+        },
+        "page_title": {
+            "hash": "8791268559e3d5f94457350273abdb65",
+            "engine": "syrtis"
+        }
+    },
+    "pages/chat/index.pl.yml": {
+        "page_icon": {
+            "hash": "7e16cbe66028629caef3ef46c0f6f690",
+            "engine": "syrtis"
+        },
+        "page_title": {
+            "hash": "8791268559e3d5f94457350273abdb65",
+            "engine": "syrtis"
+        }
+    },
+    "pages/chat/index.pt_BR.yml": {
+        "page_icon": {
+            "hash": "7e16cbe66028629caef3ef46c0f6f690",
+            "engine": "syrtis"
+        },
+        "page_title": {
+            "hash": "8791268559e3d5f94457350273abdb65",
+            "engine": "syrtis"
+        }
+    },
+    "pages/chat/index.ru.yml": {
+        "page_icon": {
+            "hash": "7e16cbe66028629caef3ef46c0f6f690",
+            "engine": "syrtis"
+        },
+        "page_title": {
+            "hash": "8791268559e3d5f94457350273abdb65",
+            "engine": "syrtis"
+        }
+    },
+    "pages/chat/index.th.yml": {
+        "page_icon": {
+            "hash": "7e16cbe66028629caef3ef46c0f6f690",
+            "engine": "syrtis"
+        },
+        "page_title": {
+            "hash": "8791268559e3d5f94457350273abdb65",
+            "engine": "syrtis"
+        }
+    },
+    "pages/chat/index.tr.yml": {
+        "page_icon": {
+            "hash": "7e16cbe66028629caef3ef46c0f6f690",
+            "engine": "syrtis"
+        },
+        "page_title": {
+            "hash": "8791268559e3d5f94457350273abdb65",
+            "engine": "syrtis"
+        }
+    },
+    "pages/chat/index.ur.yml": {
+        "page_icon": {
+            "hash": "7e16cbe66028629caef3ef46c0f6f690",
+            "engine": "syrtis"
+        },
+        "page_title": {
+            "hash": "8791268559e3d5f94457350273abdb65",
+            "engine": "syrtis"
+        }
+    },
+    "pages/chat/index.vi.yml": {
+        "page_icon": {
+            "hash": "7e16cbe66028629caef3ef46c0f6f690",
+            "engine": "syrtis"
+        },
+        "page_title": {
+            "hash": "8791268559e3d5f94457350273abdb65",
+            "engine": "syrtis"
+        }
+    },
+    "pages/chat/index.zh.yml": {
+        "page_icon": {
+            "hash": "7e16cbe66028629caef3ef46c0f6f690",
+            "engine": "syrtis"
+        },
+        "page_title": {
+            "hash": "8791268559e3d5f94457350273abdb65",
+            "engine": "syrtis"
+        }
+    }
+}

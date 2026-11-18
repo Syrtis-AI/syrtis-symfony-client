@@ -5,3 +5,87 @@ en:
 fr:
   page_title: Assistant
   page_icon: ph:bold/chat-circle-dots
+
+zh:
+  page_title: 助手
+  page_icon: 'ph:bold/chat-circle-dots'
+
+ar:
+  page_title: مساعد
+  page_icon: 'ph:bold/chat-circle-dots'
+
+hi:
+  page_title: सहायक
+  page_icon: 'ph:bold/chat-circle-dots'
+
+he:
+  page_title: עוזר
+  page_icon: 'ph:bold/chat-circle-dots'
+
+fa:
+  page_title: دستیار
+  page_icon: 'ph:bold/chat-circle-dots'
+
+ur:
+  page_title: اسسٹنٹ
+  page_icon: 'ph:bold/chat-circle-dots'
+
+ja:
+  page_title: アシスタント
+  page_icon: 'ph:bold/chat-circle-dots'
+
+ko:
+  page_title: 도움말
+  page_icon: 'ph:bold/chat-circle-dots'
+
+bn:
+  page_title: সহকারী
+  page_icon: 'ph:bold/chat-circle-dots'
+
+th:
+  page_title: ผู้ช่วย
+  page_icon: 'ph:bold/chat-circle-dots'
+
+de:
+  page_title: Assistent
+  page_icon: 'ph:bold/chat-circle-dots'
+
+fi:
+  page_title: Avustaja
+  page_icon: 'ph:bold/chat-circle-dots'
+
+ru:
+  page_title: Ассистент
+  page_icon: 'ph:bold/chat-circle-dots'
+
+pl:
+  page_title: Asystent
+  page_icon: 'ph:bold/chat-circle-dots'
+
+es:
+  page_title: Asistente
+  page_icon: 'ph:bold/chat-circle-dots'
+
+it:
+  page_title: Assistente
+  page_icon: 'ph:bold/chat-circle-dots'
+
+pt_BR:
+  page_title: Assistente
+  page_icon: 'ph:bold/chat-circle-dots'
+
+tr:
+  page_title: Asistan
+  page_icon: 'ph:bold/chat-circle-dots'
+
+vi:
+  page_title: 'Trợ lý'
+  page_icon: 'ph:bold/chat-circle-dots'
+
+id:
+  page_title: Asisten
+  page_icon: 'ph:bold/chat-circle-dots'
+
+nl:
+  page_title: Assistent
+  page_icon: 'ph:bold/chat-circle-dots'
