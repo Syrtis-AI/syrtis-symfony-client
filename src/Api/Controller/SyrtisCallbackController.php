@@ -37,7 +37,7 @@ class SyrtisCallbackController extends AbstractApiController
     final public const string ORIGIN_USER = 'user';
 
     final public const string CONTENT_TYPE_TOOL_CALL = 'ai/tool_call';
-    final public const string CONTENT_TYPE_ERROR = 'core/error';
+    final public const string CONTENT_TYPE_ERROR = 'process/error';
 
     #[Route(path: 'message', name: 'message', methods: [Request::METHOD_POST])]
     public function message(
