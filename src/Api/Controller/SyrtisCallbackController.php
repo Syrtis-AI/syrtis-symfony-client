@@ -2,6 +2,7 @@
 
 namespace SyrtisSymfonyClient\Api\Controller;
 
+use Wexample\SymfonyApi\Api\Attribute\ApiAccess;
 use DateTime;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\Request;
@@ -27,6 +28,7 @@ use Wexample\SymfonyConversation\Repository\MessageRepository;
  * use for a failure it cannot act on.
  */
 #[Route(path: 'api/syrtis/', name: 'api_syrtis_')]
+#[ApiAccess(ApiAccess::CONTROLLER, "the secret the scenario was given, compared in constant time")]
 class SyrtisCallbackController extends AbstractApiController
 {
     final public const string HEADER_SECRET = 'X-Syrtis-Secret';
