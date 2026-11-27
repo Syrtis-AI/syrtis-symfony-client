@@ -74,6 +74,19 @@ final readonly class SyrtisConversationService
         );
     }
 
+    /**
+     * What the agent has under way stopped on Syrtis: its session's turns not
+     * done yet cancelled. A conversation never sent has nothing to stop.
+     */
+    public function stop(SyrtisConversation $conversation): void
+    {
+        if (null === $conversation->getRemoteId()) {
+            return;
+        }
+
+        $this->remoteSessions()->stopSession($conversation->getRemoteId());
+    }
+
     private function remoteId(SyrtisConversation $conversation): string
     {
         if (null === $conversation->getRemoteId()) {
