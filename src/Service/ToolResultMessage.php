@@ -2,6 +2,7 @@
 
 namespace SyrtisSymfonyClient\Service;
 
+use SyrtisClient\Entity\Message;
 use Wexample\SymfonyConversation\Entity\ConversationMessage;
 
 /**
@@ -45,7 +46,9 @@ final class ToolResultMessage
     {
         return [
             'content' => json_encode($result + ['count' => count($result['results'])], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
-            'format' => 'json',
+            // A value, read as one: its type says it, the scenario reading
+            // it as data — words would be read as text.
+            'contentType' => Message::CONTENT_TYPE_JSON,
             'name' => self::NAME,
             'stamps' => [self::STAMP_TOOL_RESULT, 'tool:' . $result['tool'] . ':result', self::STAMP_HISTORY],
         ];
