@@ -6,7 +6,6 @@ use Psr\Log\LoggerInterface;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use SyrtisSymfonyClient\Entity\SyrtisConversation;
 use SyrtisSymfonyClient\Service\SyrtisConversationService;
-use SyrtisSymfonyClient\Service\ToolResultMessage;
 use Wexample\PhpApi\Exceptions\ApiException;
 use Wexample\SymfonyConversation\Entity\ConversationMessage;
 use Wexample\SymfonyConversation\Entity\UserConversationParticipant;
@@ -15,9 +14,9 @@ use Wexample\SymfonyConversation\Repository\MessageRepository;
 
 /**
  * Answers the lines written in a Syrtis conversation by a person: what they
- * wrote goes to Syrtis, and so does what the page answered to a tool the
- * agent called. A conversation of another kind, a line of the agent's, are
- * not this listener's.
+ * wrote goes to Syrtis. A conversation of another kind, a line of the
+ * agent's, are not this listener's; what came of the agent's calls goes a
+ * turn at a time (ToolTurnAnsweredListener).
  *
  * Syrtis refusing the turn — no such scenario, a key it does not know — is
  * said in the conversation, as an error line, rather than failing the page
@@ -45,8 +44,6 @@ final readonly class MessageCreatedListener
         try {
             if (ConversationMessage::TYPE_TEXT === $message->getType()) {
                 $this->conversation->send($message);
-            } elseif (ConversationMessage::TYPE_TOOL === $message->getType() && $result = ToolResultMessage::read($message)) {
-                $this->conversation->send($message, ToolResultMessage::toSyrtis($result));
             }
         } catch (ApiException $exception) {
             $this->logger->error('Syrtis refused a turn of the conversation '.$message->getConversation()->getId().': '.$exception->getMessage());

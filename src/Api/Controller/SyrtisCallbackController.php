@@ -9,6 +9,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use SyrtisSymfonyClient\DependencyInjection\SyrtisSymfonyClientExtension;
 use SyrtisSymfonyClient\Repository\SyrtisConversationRepository;
+use Wexample\SymfonyAiConversation\Helper\AgentToolTurnHelper;
 use Wexample\SymfonyAiConversation\Service\AgentConversationService;
 use Wexample\SymfonyApi\Api\Attribute\ApiAccess;
 use Wexample\SymfonyApi\Api\Class\ApiResponse;
@@ -73,6 +74,9 @@ class SyrtisCallbackController extends AbstractApiController
 
         $agent = $agentConversations->agentParticipant($conversation);
         $ids = [];
+        // The calls of one push are those the agent made together: a turn,
+        // each told its place in it (AgentToolTurnHelper).
+        $calls = array_column(array_filter($remotes, static fn (array $remote): bool => self::CONTENT_TYPE_TOOL_CALL === ($remote['contentType'] ?? null)), 'id');
 
         foreach ($remotes as $remote) {
             // Already held — the account's own turn, or a message pushed twice.
@@ -84,7 +88,7 @@ class SyrtisCallbackController extends AbstractApiController
             $message = $messages->createNewMessage(
                 $conversation,
                 self::typeOf($remote),
-                is_string($remote['content'] ?? null) ? $remote['content'] : json_encode($remote['content'] ?? null, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+                self::bodyOf($remote, $calls),
                 $agent,
             );
             $message->setProviderMessageIdentifier($remote['id']);
@@ -102,6 +106,26 @@ class SyrtisCallbackController extends AbstractApiController
         return $ids
             ? self::apiResponseSuccess(data: ['ids' => $ids])
             : self::apiResponseSuccess(data: ['ignored' => true]);
+    }
+
+    /**
+     * A message's content as its line holds it; a call made with others
+     * placed among them.
+     *
+     * @param array<string, mixed> $remote
+     * @param list<string> $calls The ids of the calls pushed together, in order.
+     */
+    private static function bodyOf(array $remote, array $calls): string
+    {
+        $content = $remote['content'] ?? null;
+        $index = array_search($remote['id'], $calls, true);
+        $call = false !== $index && is_string($content) ? json_decode($content, true) : $content;
+
+        if (false !== $index && count($calls) > 1 && is_array($call)) {
+            $content = AgentToolTurnHelper::place($call, $index, $calls);
+        }
+
+        return is_string($content) ? $content : json_encode($content, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     }
 
     /**

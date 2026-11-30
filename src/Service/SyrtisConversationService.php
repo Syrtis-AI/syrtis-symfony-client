@@ -54,11 +54,8 @@ final readonly class SyrtisConversationService
     /**
      * What the person wrote, sent to Syrtis as one turn of its session. What
      * the agent answers comes back on the callback, not here.
-     *
-     * @param array<string, mixed>|null $payload The message as Syrtis takes
-     *     it, in place of the plain text: a tool result, with its stamps.
      */
-    public function send(ConversationMessage $message, ?array $payload = null): void
+    public function send(ConversationMessage $message): void
     {
         /** @var SyrtisConversation $conversation */
         $conversation = $message->getConversation();
@@ -67,10 +64,28 @@ final readonly class SyrtisConversationService
         // back: stamped `history`, as the scenario expects of a turn.
         $this->remoteSessions()->sendMessage(
             sessionSecureId: $this->remoteId($conversation),
-            messages: [$payload ?? [
+            messages: [[
                 'content' => $message->getBody(),
                 'stamps' => [ToolResultMessage::STAMP_HISTORY],
             ]],
+        );
+    }
+
+    /**
+     * What came of the calls the agent made together, sent to Syrtis as one
+     * turn of its session: the agent goes on once, all of them read.
+     *
+     * @param list<ConversationMessage> $results The tool lines, in the order
+     *     the calls were written.
+     */
+    public function sendToolResults(SyrtisConversation $conversation, array $results): void
+    {
+        $this->remoteSessions()->sendMessage(
+            sessionSecureId: $this->remoteId($conversation),
+            messages: array_map(
+                static fn (ConversationMessage $result): array => ToolResultMessage::toSyrtis(ToolResultMessage::read($result)),
+                $results,
+            ),
         );
     }
 
