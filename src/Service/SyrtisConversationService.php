@@ -63,7 +63,7 @@ final readonly class SyrtisConversationService
         // What the person wrote is part of the conversation the agent reads
         // back: stamped `history`, as the scenario expects of a turn.
         $this->remoteSessions()->sendMessage(
-            sessionSecureId: $this->remoteId($conversation),
+            sessionId: $this->remoteId($conversation),
             messages: [[
                 'content' => $message->getBody(),
                 'stamps' => [ToolResultMessage::STAMP_HISTORY],
@@ -81,7 +81,7 @@ final readonly class SyrtisConversationService
     public function sendToolResults(SyrtisConversation $conversation, array $results): void
     {
         $this->remoteSessions()->sendMessage(
-            sessionSecureId: $this->remoteId($conversation),
+            sessionId: $this->remoteId($conversation),
             messages: array_map(
                 static fn (ConversationMessage $result): array => ToolResultMessage::toSyrtis(ToolResultMessage::read($result)),
                 $results,
@@ -106,7 +106,7 @@ final readonly class SyrtisConversationService
     {
         if (null === $conversation->getRemoteId()) {
             $remote = $this->remoteSessions()->createSession(
-                scenarioSecureId: $conversation->getScenario(),
+                scenarioId: $conversation->getScenario(),
                 title: $conversation->getTitle(),
             );
 
