@@ -3,7 +3,9 @@
 namespace SyrtisSymfonyClient\Service;
 
 use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Component\HttpFoundation\RequestStack;
 use SyrtisClient\Common\SyrtisClient;
+use SyrtisClient\Entity\Message;
 use SyrtisClient\Repository\SessionRepository as RemoteSessionRepository;
 use SyrtisSymfonyClient\Entity\SyrtisConversation;
 use SyrtisSymfonyClient\Interface\ScenarioResolverInterface;
@@ -23,6 +25,9 @@ use Wexample\SymfonyHelpers\Entity\Interfaces\UserEntityInterface;
  */
 final readonly class SyrtisConversationService
 {
+    /** What names, for the scenario, where the person writes from. */
+    public const string MESSAGE_CURRENT_PAGE = 'CURRENT_PAGE';
+
     public function __construct(
         private SyrtisClient $client,
         private SyrtisConversationRepository $conversations,
@@ -30,6 +35,7 @@ final readonly class SyrtisConversationService
         private AgentConversationService $agentConversations,
         private EntityManagerInterface $entityManager,
         private ScenarioResolverInterface $scenarios,
+        private RequestStack $requestStack,
     ) {
     }
 
@@ -61,14 +67,44 @@ final readonly class SyrtisConversationService
         $conversation = $message->getConversation();
 
         // What the person wrote is part of the conversation the agent reads
-        // back: stamped `history`, as the scenario expects of a turn.
+        // back: stamped `history`, as the scenario expects of a turn. Where
+        // they wrote it from goes with it, for this turn alone.
         $this->remoteSessions()->sendMessage(
             sessionId: $this->remoteId($conversation),
             messages: [[
                 'content' => $message->getBody(),
                 'stamps' => [ToolResultMessage::STAMP_HISTORY],
-            ]],
+            ], ...$this->currentPage()],
         );
+    }
+
+    /**
+     * Where the person writes from — the page their chat is open on, the
+     * language the interface is shown in —, as the scenario reads it
+     * (`CURRENT_PAGE`): the labels on screen are in that language, whatever
+     * they write in. None outside a request of theirs.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function currentPage(): array
+    {
+        $request = $this->requestStack->getCurrentRequest();
+
+        if (null === $request) {
+            return [];
+        }
+
+        $referer = (string) $request->headers->get('referer', '');
+        $page = '' !== $referer ? parse_url($referer, PHP_URL_PATH) : null;
+
+        return [[
+            'name' => self::MESSAGE_CURRENT_PAGE,
+            'contentType' => Message::CONTENT_TYPE_JSON,
+            'content' => json_encode([
+                'interfaceLanguage' => $request->getLocale(),
+                ...(is_string($page) ? ['page' => $page] : []),
+            ], JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR),
+        ]];
     }
 
     /**
