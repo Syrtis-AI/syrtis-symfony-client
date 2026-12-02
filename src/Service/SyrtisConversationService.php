@@ -79,10 +79,13 @@ final readonly class SyrtisConversationService
     }
 
     /**
-     * Where the person writes from — the page their chat is open on, the
-     * language the interface is shown in —, as the scenario reads it
-     * (`CURRENT_PAGE`): the labels on screen are in that language, whatever
-     * they write in. None outside a request of theirs.
+     * Where the person is — the page their chat is open on, the language the
+     * interface is shown in —, as the scenario reads it (`CURRENT_PAGE`): the
+     * labels on screen are in that language, whatever they write in. Read
+     * from the request their page made: what they wrote, or what came of the
+     * agent's calls — posted from the page they ran on, the one reached after
+     * a navigation. None outside a request of their page: a back tool
+     * answered on Syrtis' callback says nothing of where they are.
      *
      * @return list<array<string, mixed>>
      */
@@ -97,19 +100,25 @@ final readonly class SyrtisConversationService
         $referer = (string) $request->headers->get('referer', '');
         $page = '' !== $referer ? parse_url($referer, PHP_URL_PATH) : null;
 
+        if (! is_string($page)) {
+            return [];
+        }
+
         return [[
             'name' => self::MESSAGE_CURRENT_PAGE,
             'contentType' => Message::CONTENT_TYPE_JSON,
             'content' => json_encode([
                 'interfaceLanguage' => $request->getLocale(),
-                ...(is_string($page) ? ['page' => $page] : []),
+                'page' => $page,
             ], JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR),
         ]];
     }
 
     /**
      * What came of the calls the agent made together, sent to Syrtis as one
-     * turn of its session: the agent goes on once, all of them read.
+     * turn of its session: the agent goes on once, all of them read. Where
+     * the person is now goes with it, as with what they write: a call may
+     * have led elsewhere, and the agent goes on from the page shown.
      *
      * @param list<ConversationMessage> $results The tool lines, in the order
      *     the calls were written.
@@ -118,10 +127,10 @@ final readonly class SyrtisConversationService
     {
         $this->remoteSessions()->sendMessage(
             sessionId: $this->remoteId($conversation),
-            messages: array_map(
+            messages: [...array_map(
                 static fn (ConversationMessage $result): array => ToolResultMessage::toSyrtis(ToolResultMessage::read($result)),
                 $results,
-            ),
+            ), ...$this->currentPage()],
         );
     }
 
