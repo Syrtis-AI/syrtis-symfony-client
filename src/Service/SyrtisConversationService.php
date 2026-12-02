@@ -10,6 +10,7 @@ use SyrtisClient\Repository\SessionRepository as RemoteSessionRepository;
 use SyrtisSymfonyClient\Entity\SyrtisConversation;
 use SyrtisSymfonyClient\Interface\ScenarioResolverInterface;
 use SyrtisSymfonyClient\Repository\SyrtisConversationRepository;
+use Wexample\SymfonyAi\Service\AgentToolCatalogService;
 use Wexample\SymfonyAiConversation\Service\AgentConversationService;
 use Wexample\SymfonyConversation\Entity\ConversationMessage;
 use Wexample\SymfonyConversation\Service\ConversationService;
@@ -35,6 +36,13 @@ final readonly class SyrtisConversationService
      */
     public const string STAMP_USER_INPUT = 'user_input';
 
+    /**
+     * What names, for the scenario, the tools the agent is given — the
+     * page's and the server's (AgentToolCatalogService) —: its model
+     * declares them as functions.
+     */
+    public const string MESSAGE_TOOLS = 'TOOLS';
+
     public function __construct(
         private SyrtisClient $client,
         private SyrtisConversationRepository $conversations,
@@ -43,6 +51,7 @@ final readonly class SyrtisConversationService
         private EntityManagerInterface $entityManager,
         private ScenarioResolverInterface $scenarios,
         private RequestStack $requestStack,
+        private AgentToolCatalogService $toolCatalog,
     ) {
     }
 
@@ -81,7 +90,7 @@ final readonly class SyrtisConversationService
             messages: [[
                 'content' => $message->getBody(),
                 'stamps' => [ToolResultMessage::STAMP_HISTORY, self::STAMP_USER_INPUT],
-            ], ...$this->currentPage()],
+            ], ...$this->currentPage(), $this->tools($conversation)],
         );
     }
 
@@ -122,6 +131,24 @@ final readonly class SyrtisConversationService
     }
 
     /**
+     * The tools the agent is given for this turn, as the scenario reads them
+     * (`TOOLS`): the page's it acts in — the last it sent — and the server's.
+     *
+     * @return array<string, mixed>
+     */
+    private function tools(SyrtisConversation $conversation): array
+    {
+        return [
+            'name' => self::MESSAGE_TOOLS,
+            'contentType' => Message::CONTENT_TYPE_JSON,
+            'content' => json_encode(
+                $this->toolCatalog->forModel($conversation->getPageTools()),
+                JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR,
+            ),
+        ];
+    }
+
+    /**
      * What came of the calls the agent made together, sent to Syrtis as one
      * turn of its session: the agent goes on once, all of them read. Where
      * the person is now goes with it, as with what they write: a call may
@@ -137,7 +164,7 @@ final readonly class SyrtisConversationService
             messages: [...array_map(
                 static fn (ConversationMessage $result): array => ToolResultMessage::toSyrtis(ToolResultMessage::read($result)),
                 $results,
-            ), ...$this->currentPage()],
+            ), ...$this->currentPage(), $this->tools($conversation)],
         );
     }
 
