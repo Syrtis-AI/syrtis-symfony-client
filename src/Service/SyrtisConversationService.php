@@ -28,6 +28,13 @@ final readonly class SyrtisConversationService
     /** What names, for the scenario, where the person writes from. */
     public const string MESSAGE_CURRENT_PAGE = 'CURRENT_PAGE';
 
+    /**
+     * What marks, for the scenario, what the person wrote: where one of
+     * their requests starts — what the agent did before it is folded in
+     * its history, what it does since is read whole.
+     */
+    public const string STAMP_USER_INPUT = 'user_input';
+
     public function __construct(
         private SyrtisClient $client,
         private SyrtisConversationRepository $conversations,
@@ -73,7 +80,7 @@ final readonly class SyrtisConversationService
             sessionId: $this->remoteId($conversation),
             messages: [[
                 'content' => $message->getBody(),
-                'stamps' => [ToolResultMessage::STAMP_HISTORY],
+                'stamps' => [ToolResultMessage::STAMP_HISTORY, self::STAMP_USER_INPUT],
             ], ...$this->currentPage()],
         );
     }
