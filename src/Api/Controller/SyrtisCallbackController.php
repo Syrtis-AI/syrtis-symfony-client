@@ -119,10 +119,12 @@ class SyrtisCallbackController extends AbstractApiController
     {
         $content = $remote['content'] ?? null;
         $index = array_search($remote['id'], $calls, true);
-        $call = false !== $index && is_string($content) ? json_decode($content, true) : $content;
+        // Read as objects, not arrays: an empty `arguments: {}` written back
+        // as `[]` is a list to the page, not the arguments it was.
+        $call = false !== $index && is_string($content) ? json_decode($content, false) : null;
 
-        if (false !== $index && count($calls) > 1 && is_array($call)) {
-            $content = AgentToolTurnHelper::place($call, $index, $calls);
+        if (false !== $index && count($calls) > 1 && $call instanceof \stdClass) {
+            $content = (object) AgentToolTurnHelper::place(get_object_vars($call), $index, $calls);
         }
 
         return is_string($content) ? $content : json_encode($content, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
