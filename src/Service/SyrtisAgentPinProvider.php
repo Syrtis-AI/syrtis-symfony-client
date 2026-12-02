@@ -2,6 +2,7 @@
 
 namespace SyrtisSymfonyClient\Service;
 
+use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 use SyrtisSymfonyClient\Interface\ScenarioResolverInterface;
 use SyrtisSymfonyClient\Repository\SyrtisConversationRepository;
 use Wexample\SymfonyAiConversation\Service\AgentConversationService;
@@ -28,6 +29,7 @@ final readonly class SyrtisAgentPinProvider implements ConversationPinProviderIn
         private MessageRepository $messages,
         private ConversationChatPropsService $chatProps,
         private SyrtisAgentIdentityProvider $identity,
+        private AuthorizationCheckerInterface $authorization,
     ) {
     }
 
@@ -44,7 +46,12 @@ final readonly class SyrtisAgentPinProvider implements ConversationPinProviderIn
             'unread' => $me ? $this->messages->countUnreadFor($me) : 0,
             'chat' => fn () => [
                 'component' => AgentConversationService::CHAT_COMPONENT,
-                'props' => $this->chatProps->props($conversation ?? $this->syrtisConversations->open($user), $user),
+                'props' => $this->chatProps->props($conversation ?? $this->syrtisConversations->open($user), $user) + [
+                    // Which tools the agent ran, and with what, unfolded from
+                    // the line counting its calls: the administrators', who
+                    // see the agent work.
+                    'toolCallDetails' => $this->authorization->isGranted('ROLE_ADMIN'),
+                ],
             ],
         ]];
     }
