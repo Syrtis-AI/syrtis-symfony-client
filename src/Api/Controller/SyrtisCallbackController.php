@@ -14,7 +14,9 @@ use Wexample\SymfonyAiConversation\Service\AgentConversationService;
 use Wexample\SymfonyApi\Api\Attribute\ApiAccess;
 use Wexample\SymfonyApi\Api\Class\ApiResponse;
 use Wexample\SymfonyApi\Api\Controller\AbstractApiController;
+use Wexample\SymfonyConversation\Entity\Conversation;
 use Wexample\SymfonyConversation\Entity\ConversationMessage;
+use Wexample\SymfonyConversation\Entity\UserConversationParticipant;
 use Wexample\SymfonyConversation\Repository\MessageRepository;
 
 /**
@@ -39,6 +41,13 @@ class SyrtisCallbackController extends AbstractApiController
 
     final public const string CONTENT_TYPE_TOOL_CALL = 'ai/tool_call';
     final public const string CONTENT_TYPE_ERROR = 'process/error';
+
+    /**
+     * What the scenario heard of a voice the person sent (agent-chat's
+     * HEAR): their words, put in their voice's line — not a line of the
+     * agent's.
+     */
+    final public const string NAME_HEARD = 'heard';
 
     #[Route(path: 'message', name: 'message', methods: [Request::METHOD_POST])]
     public function message(
@@ -85,6 +94,17 @@ class SyrtisCallbackController extends AbstractApiController
                 continue;
             }
 
+            // What was heard of their voice: the words of its line.
+            if (self::NAME_HEARD === ($remote['name'] ?? null)) {
+                if ($voice = self::voiceLineOf($conversation, $messages)) {
+                    $voice->setBody(self::bodyOf($remote, $calls));
+                    $messages->save($voice);
+                    $ids[] = (string) $voice->getId();
+                }
+
+                continue;
+            }
+
             $message = $messages->createNewMessage(
                 $conversation,
                 self::typeOf($remote),
@@ -106,6 +126,24 @@ class SyrtisCallbackController extends AbstractApiController
         return $ids
             ? self::apiResponseSuccess(data: ['ids' => $ids])
             : self::apiResponseSuccess(data: ['ignored' => true]);
+    }
+
+    /**
+     * The person's last line sent with files and no words, among the latest
+     * of the conversation: the voice the scenario heard. None, when they
+     * wrote since or sent none.
+     */
+    private static function voiceLineOf(Conversation $conversation, MessageRepository $messages): ?ConversationMessage
+    {
+        foreach ($messages->findBy(['conversation' => $conversation], ['dateCreated' => 'DESC'], 10) as $line) {
+            if (! $line->getAuthor() instanceof UserConversationParticipant) {
+                continue;
+            }
+
+            return '' === trim((string) $line->getBody()) && [] !== $line->getAttachments() ? $line : null;
+        }
+
+        return null;
     }
 
     /**
