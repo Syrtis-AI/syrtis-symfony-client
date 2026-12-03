@@ -140,7 +140,7 @@ final readonly class SyrtisConversationService
     {
         return [
             'name' => self::MESSAGE_TOOLS,
-            'contentType' => Message::CONTENT_TYPE_JSON,
+            'contentType' => Message::CONTENT_TYPE_TOOLS,
             'content' => json_encode(
                 $this->toolCatalog->forModel($conversation->getPageTools()),
                 JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR,
