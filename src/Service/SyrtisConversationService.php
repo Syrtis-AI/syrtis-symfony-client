@@ -3,6 +3,7 @@
 namespace SyrtisSymfonyClient\Service;
 
 use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\RequestStack;
 use SyrtisClient\Common\SyrtisClient;
 use SyrtisClient\Entity\Message;
@@ -43,6 +44,14 @@ final readonly class SyrtisConversationService
      */
     public const string MESSAGE_TOOLS = 'TOOLS';
 
+    /**
+     * What marks, for the scenario, a file the person sent: a sound —
+     * a voice, to be heard (`voice`) — or any other (`file`).
+     */
+    public const string STAMP_VOICE = 'voice';
+
+    public const string STAMP_FILE = 'file';
+
     public function __construct(
         private SyrtisClient $client,
         private SyrtisConversationRepository $conversations,
@@ -74,10 +83,14 @@ final readonly class SyrtisConversationService
     }
 
     /**
-     * What the person wrote, sent to Syrtis as one turn of its session. What
-     * the agent answers comes back on the callback, not here.
+     * What the person wrote, sent to Syrtis as one turn of its session — the
+     * files they sent with it, if any, kept there as the session's artifacts,
+     * stamped as what they are (`voice`, `file`). What the agent answers comes
+     * back on the callback, not here.
+     *
+     * @param list<UploadedFile> $files
      */
-    public function send(ConversationMessage $message): void
+    public function send(ConversationMessage $message, array $files = []): void
     {
         /** @var SyrtisConversation $conversation */
         $conversation = $message->getConversation();
@@ -85,13 +98,45 @@ final readonly class SyrtisConversationService
         // What the person wrote is part of the conversation the agent reads
         // back: stamped `history`, as the scenario expects of a turn. Where
         // they wrote it from goes with it, for this turn alone.
+        $words = '' !== trim((string) $message->getBody()) ? [[
+            'content' => $message->getBody(),
+            'stamps' => [ToolResultMessage::STAMP_HISTORY, self::STAMP_USER_INPUT],
+        ]] : [];
+        [$parts, $fileStamps] = $this->fileParts($files);
+
         $this->remoteSessions()->sendMessage(
             sessionId: $this->remoteId($conversation),
-            messages: [[
-                'content' => $message->getBody(),
-                'stamps' => [ToolResultMessage::STAMP_HISTORY, self::STAMP_USER_INPUT],
-            ], ...$this->currentPage(), $this->tools($conversation)],
+            messages: [...$words, ...$this->currentPage(), $this->tools($conversation)],
+            files: $parts,
+            fileStamps: $fileStamps,
         );
+    }
+
+    /**
+     * The files as the client sends them — each under its own field
+     * (`upload_<n>`), its name and its type as the browser said them —, and
+     * the stamps of each, by that field.
+     *
+     * @param list<UploadedFile> $files
+     *
+     * @return array{0: list<array<string, mixed>>, 1: array<string, list<string>>}
+     */
+    private function fileParts(array $files): array
+    {
+        $parts = [];
+        $stamps = [];
+
+        foreach (array_values($files) as $index => $file) {
+            $mimeType = $file->getClientMimeType() ?: 'application/octet-stream';
+            $parts[] = [
+                'contents' => fopen($file->getPathname(), 'rb'),
+                'filename' => $file->getClientOriginalName(),
+                'headers' => ['Content-Type' => $mimeType],
+            ];
+            $stamps['upload_'.$index] = [str_starts_with($mimeType, 'audio/') ? self::STAMP_VOICE : self::STAMP_FILE];
+        }
+
+        return [$parts, $stamps];
     }
 
     /**

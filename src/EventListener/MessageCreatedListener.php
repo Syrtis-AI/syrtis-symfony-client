@@ -43,7 +43,7 @@ final readonly class MessageCreatedListener
 
         try {
             if (ConversationMessage::TYPE_TEXT === $message->getType()) {
-                $this->conversation->send($message);
+                $this->conversation->send($message, $event->files);
             }
         } catch (ApiException $exception) {
             $this->logger->error('Syrtis refused a turn of the conversation '.$message->getConversation()->getId().': '.$exception->getMessage());
