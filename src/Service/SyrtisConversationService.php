@@ -106,10 +106,53 @@ final readonly class SyrtisConversationService
 
         $this->remoteSessions()->sendMessage(
             sessionId: $this->remoteId($conversation),
-            messages: [...$words, ...$this->currentPage(), $this->tools($conversation)],
+            messages: [...$words, ...$this->filesSaid($files, [] === $words), ...$this->currentPage(), $this->tools($conversation)],
             files: $parts,
             fileStamps: $fileStamps,
         );
+    }
+
+    /**
+     * The files sent, but the voice, said to the agent as a line of the
+     * conversation — each by its name, its type and its size —: what it reads
+     * back of them, their content aside. What the person asks, when they
+     * wrote nothing (`user_input`); none when there is no such file.
+     *
+     * @param list<UploadedFile> $files
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function filesSaid(array $files, bool $alone): array
+    {
+        $said = [];
+
+        foreach ($files as $file) {
+            $mimeType = $file->getClientMimeType() ?: 'application/octet-stream';
+
+            if (! str_starts_with($mimeType, 'audio/')) {
+                $said[] = sprintf('- %s (%s, %s)', $file->getClientOriginalName(), $mimeType, $this->sizeOf((int) $file->getSize()));
+            }
+        }
+
+        if ([] === $said) {
+            return [];
+        }
+
+        return [[
+            'content' => "Attached files:\n".implode("\n", $said),
+            'stamps' => $alone
+                ? [ToolResultMessage::STAMP_HISTORY, self::STAMP_USER_INPUT]
+                : [ToolResultMessage::STAMP_HISTORY],
+        ]];
+    }
+
+    private function sizeOf(int $bytes): string
+    {
+        return match (true) {
+            $bytes >= 1048576 => round($bytes / 1048576, 1).' MB',
+            $bytes >= 1024 => round($bytes / 1024).' KB',
+            default => $bytes.' B',
+        };
     }
 
     /**
