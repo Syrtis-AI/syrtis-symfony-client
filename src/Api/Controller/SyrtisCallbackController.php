@@ -9,6 +9,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use SyrtisSymfonyClient\DependencyInjection\SyrtisSymfonyClientExtension;
 use SyrtisSymfonyClient\Repository\SyrtisConversationRepository;
+use SyrtisSymfonyClient\Service\SyrtisConversationService;
 use Wexample\SymfonyAiConversation\Helper\AgentToolTurnHelper;
 use Wexample\SymfonyAiConversation\Service\AgentConversationService;
 use Wexample\SymfonyApi\Api\Attribute\ApiAccess;
@@ -55,6 +56,7 @@ class SyrtisCallbackController extends AbstractApiController
         SyrtisConversationRepository $conversations,
         MessageRepository $messages,
         AgentConversationService $agentConversations,
+        SyrtisConversationService $syrtisConversations,
         #[Autowire(param: SyrtisSymfonyClientExtension::PARAMETER_CALLBACK_SECRET)]
         string $secret,
     ): ApiResponse {
@@ -79,6 +81,14 @@ class SyrtisCallbackController extends AbstractApiController
 
         if (! $conversation) {
             return self::apiResponseSuccess(data: ['ignored' => true]);
+        }
+
+        // The session lacks its context — reset, purged —: no line of the
+        // conversation, the context sent again with the turn it stopped.
+        if (in_array(SyrtisConversationService::MESSAGE_CONTEXT_REQUIRED, array_column($remotes, 'name'), true)) {
+            $syrtisConversations->resendWithContext($conversation);
+
+            return self::apiResponseSuccess(data: ['contextSent' => true]);
         }
 
         $agent = $agentConversations->agentParticipant($conversation);

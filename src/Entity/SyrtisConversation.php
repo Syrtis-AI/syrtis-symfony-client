@@ -30,6 +30,24 @@ class SyrtisConversation extends AgentConversation
     #[ORM\Column(type: Types::STRING, length: 64, nullable: true, unique: true)]
     protected ?string $remoteId = null;
 
+    /**
+     * The fingerprint of the session's context as last sent — what the app
+     * sets in the session once, its tools —: sent again only when it changed,
+     * or when the session says it lacks it (`CONTEXT_REQUIRED`).
+     */
+    #[ORM\Column(type: Types::STRING, length: 64, nullable: true)]
+    protected ?string $contextFingerprint = null;
+
+    /**
+     * The last turn sent — its messages, its files aside — and whether the
+     * context went with it: sent again, with the context, when the session
+     * lacked it; never twice in a row.
+     *
+     * @var array{messages: list<array<string, mixed>>, withContext: bool}|null
+     */
+    #[ORM\Column(type: Types::JSON, nullable: true)]
+    protected ?array $lastTurn = null;
+
     public function __construct(string $scenario)
     {
         parent::__construct();
@@ -53,6 +71,32 @@ class SyrtisConversation extends AgentConversation
     public function setRemoteId(?string $remoteId): static
     {
         $this->remoteId = $remoteId;
+
+        return $this;
+    }
+
+    public function getContextFingerprint(): ?string
+    {
+        return $this->contextFingerprint;
+    }
+
+    public function setContextFingerprint(?string $contextFingerprint): static
+    {
+        $this->contextFingerprint = $contextFingerprint;
+
+        return $this;
+    }
+
+    /** @return array{messages: list<array<string, mixed>>, withContext: bool} */
+    public function getLastTurn(): array
+    {
+        return $this->lastTurn ?? ['messages' => [], 'withContext' => false];
+    }
+
+    /** @param list<array<string, mixed>> $messages */
+    public function setLastTurn(array $messages, bool $withContext): static
+    {
+        $this->lastTurn = ['messages' => $messages, 'withContext' => $withContext];
 
         return $this;
     }

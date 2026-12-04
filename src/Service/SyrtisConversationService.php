@@ -45,6 +45,13 @@ final readonly class SyrtisConversationService
     public const string MESSAGE_TOOLS = 'TOOLS';
 
     /**
+     * What the session says when it lacks its context — `{missing: [names]}` —:
+     * reset, purged, never sent. The context is sent again, with the turn it
+     * stopped (`resendWithContext()`).
+     */
+    public const string MESSAGE_CONTEXT_REQUIRED = 'CONTEXT_REQUIRED';
+
+    /**
      * What marks, for the scenario, a file the person sent: a sound —
      * a voice, to be heard (`voice`) — or any other (`file`).
      */
@@ -104,12 +111,60 @@ final readonly class SyrtisConversationService
         ]] : [];
         [$parts, $fileStamps] = $this->fileParts($files);
 
+        $this->sendTurn(
+            $conversation,
+            [...$words, ...$this->filesSaid($files, [] === $words), ...$this->currentPage()],
+            $parts,
+            $fileStamps,
+        );
+    }
+
+    /**
+     * The session lacked its context (`CONTEXT_REQUIRED`): sent again, with
+     * the turn it stopped — its messages, the files it carried kept in the
+     * session already. A turn that carried it already is not sent again: the
+     * session asking still is a fault of the scenario, not a loop to feed.
+     *
+     * @throws \LogicException when the turn stopped carried the context
+     */
+    public function resendWithContext(SyrtisConversation $conversation): void
+    {
+        $turn = $conversation->getLastTurn();
+
+        if ($turn['withContext']) {
+            throw new \LogicException(sprintf('The session %s asks for its context again, the turn sent carrying it: its scenario does not read it.', $conversation->getRemoteId()));
+        }
+
+        $conversation->setContextFingerprint(null);
+        $this->sendTurn($conversation, $turn['messages']);
+    }
+
+    /**
+     * A turn sent to the session, the session's context with it when the
+     * session may lack it — first sent, or changed since —: what the app
+     * sets once (its tools, `TOOLS`), read there from the history after.
+     * The turn is kept, to be sent again should the session say it lacks
+     * its context.
+     *
+     * @param list<array<string, mixed>> $messages
+     * @param array<string, mixed>       $files
+     * @param array<string, list<string>> $fileStamps
+     */
+    private function sendTurn(SyrtisConversation $conversation, array $messages, array $files = [], array $fileStamps = []): void
+    {
+        $context = [$this->tools($conversation)];
+        $fingerprint = hash('sha256', json_encode($context, JSON_THROW_ON_ERROR));
+        $sendsContext = $fingerprint !== $conversation->getContextFingerprint();
+
         $this->remoteSessions()->sendMessage(
             sessionId: $this->remoteId($conversation),
-            messages: [...$words, ...$this->filesSaid($files, [] === $words), ...$this->currentPage(), $this->tools($conversation)],
-            files: $parts,
+            messages: [...$messages, ...($sendsContext ? $context : [])],
+            files: $files,
             fileStamps: $fileStamps,
         );
+
+        $conversation->setContextFingerprint($fingerprint)->setLastTurn($messages, $sendsContext);
+        $this->entityManager->flush();
     }
 
     /**
@@ -219,8 +274,9 @@ final readonly class SyrtisConversationService
     }
 
     /**
-     * The tools the agent is given for this turn, as the scenario reads them
-     * (`TOOLS`): the page's it acts in — the last it sent — and the server's.
+     * The tools the agent is given, as the scenario reads them (`TOOLS`):
+     * the page's it acts in — the last it sent — and the server's. Part of
+     * the session's context: sent when it changed (`sendTurn()`).
      *
      * @return array<string, mixed>
      */
@@ -247,13 +303,10 @@ final readonly class SyrtisConversationService
      */
     public function sendToolResults(SyrtisConversation $conversation, array $results): void
     {
-        $this->remoteSessions()->sendMessage(
-            sessionId: $this->remoteId($conversation),
-            messages: [...array_map(
-                static fn (ConversationMessage $result): array => ToolResultMessage::toSyrtis(ToolResultMessage::read($result)),
-                $results,
-            ), ...$this->currentPage(), $this->tools($conversation)],
-        );
+        $this->sendTurn($conversation, [...array_map(
+            static fn (ConversationMessage $result): array => ToolResultMessage::toSyrtis(ToolResultMessage::read($result)),
+            $results,
+        ), ...$this->currentPage()]);
     }
 
     /**
