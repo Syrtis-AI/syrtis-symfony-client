@@ -11,6 +11,8 @@ use SyrtisClient\Repository\SessionRepository as RemoteSessionRepository;
 use SyrtisSymfonyClient\Entity\SyrtisConversation;
 use SyrtisSymfonyClient\Interface\ScenarioResolverInterface;
 use SyrtisSymfonyClient\Repository\SyrtisConversationRepository;
+use Symfony\Component\Security\Core\User\UserInterface;
+use Wexample\SymfonyAi\Service\AgentBackToolsService;
 use Wexample\SymfonyAi\Service\AgentToolCatalogService;
 use Wexample\SymfonyAiConversation\Service\AgentConversationService;
 use Wexample\SymfonyConversation\Entity\ConversationMessage;
@@ -68,6 +70,7 @@ final readonly class SyrtisConversationService
         private ScenarioResolverInterface $scenarios,
         private RequestStack $requestStack,
         private AgentToolCatalogService $toolCatalog,
+        private AgentBackToolsService $backTools,
     ) {
     }
 
@@ -282,11 +285,18 @@ final readonly class SyrtisConversationService
      */
     private function tools(SyrtisConversation $conversation): array
     {
+        $owner = $this->agentConversations->holderOf($conversation)?->getUser();
+
         return [
             'name' => self::MESSAGE_TOOLS,
             'contentType' => Message::CONTENT_TYPE_TOOLS,
             'content' => json_encode(
-                $this->toolCatalog->forModel($conversation->getPageTools()),
+                // As the person the conversation is with, whoever's request this is — theirs, or
+                // Syrtis' callback —: the tools they may use are the same from one turn to the next.
+                $this->backTools->runAs(
+                    $owner instanceof UserInterface ? $owner : null,
+                    fn (): array => $this->toolCatalog->forModel($conversation->getPageTools()),
+                ),
                 JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR,
             ),
         ];
