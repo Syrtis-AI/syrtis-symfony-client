@@ -22,6 +22,16 @@ class SyrtisConversationRepository extends AgentConversationRepository
      */
     public function findLastForUser(UserEntityInterface $user, string $scenario): ?SyrtisConversation
     {
+        return $this->findAllForUser($user, $scenario, 1)[0] ?? null;
+    }
+
+    /**
+     * The person's conversations on that scenario, the one that last spoke first.
+     *
+     * @return list<SyrtisConversation>
+     */
+    public function findAllForUser(UserEntityInterface $user, string $scenario, ?int $limit = null): array
+    {
         $alias = $this->getEntityQueryAlias();
 
         return $this->queryLastSpokenFirst()
@@ -30,9 +40,9 @@ class SyrtisConversationRepository extends AgentConversationRepository
             ->andWhere($this->queryField('scenario').' = :scenario')
             ->setParameter('user', $user)
             ->setParameter('scenario', $scenario)
-            ->setMaxResults(1)
+            ->setMaxResults($limit)
             ->getQuery()
-            ->getOneOrNullResult();
+            ->getResult();
     }
 
     /**
