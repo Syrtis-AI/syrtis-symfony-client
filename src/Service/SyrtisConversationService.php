@@ -347,9 +347,12 @@ final readonly class SyrtisConversationService
     private function remoteId(SyrtisConversation $conversation): string
     {
         if (null === $conversation->getRemoteId()) {
+            // Named after who talks in it and when it began, to find it again among the scenario's sessions.
+            $holder = $this->agentConversations->holderOf($conversation);
             $remote = $this->remoteSessions()->createSession(
                 scenarioId: $conversation->getScenario(),
-                title: $conversation->getTitle(),
+                title: $conversation->getTitle()
+                    ?? implode(' · ', array_filter([$holder?->getLabel(), (new \DateTimeImmutable())->format('Y-m-d H:i')])),
             );
 
             $conversation->setRemoteId($remote->getId());
