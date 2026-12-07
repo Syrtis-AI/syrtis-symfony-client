@@ -26,7 +26,7 @@ class SyrtisConversationRepository extends AgentConversationRepository
     }
 
     /**
-     * The person's conversations on that scenario, the one that last spoke first.
+     * The person's conversations on that scenario but those they archived, the one that last spoke first.
      *
      * @return list<SyrtisConversation>
      */
@@ -38,6 +38,8 @@ class SyrtisConversationRepository extends AgentConversationRepository
             ->innerJoin(UserConversationParticipant::class, 'participant', 'ON', 'participant.conversation = '.$alias)
             ->where('participant.user = :user')
             ->andWhere($this->queryField('scenario').' = :scenario')
+            // Archived by the person: out of their conversations.
+            ->andWhere('participant.dateArchived IS NULL')
             ->setParameter('user', $user)
             ->setParameter('scenario', $scenario)
             ->setMaxResults($limit)
