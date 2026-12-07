@@ -155,19 +155,31 @@ final readonly class SyrtisConversationService
      */
     private function sendTurn(SyrtisConversation $conversation, array $messages, array $files = [], array $fileStamps = []): void
     {
+        $sessionId = $this->remoteId($conversation);
         $context = [$this->tools($conversation)];
         $fingerprint = hash('sha256', json_encode($context, JSON_THROW_ON_ERROR));
-        $sendsContext = $fingerprint !== $conversation->getContextFingerprint();
+        $previous = $conversation->getContextFingerprint();
+        $sendsContext = $fingerprint !== $previous;
 
-        $this->remoteSessions()->sendMessage(
-            sessionId: $this->remoteId($conversation),
-            messages: [...$messages, ...($sendsContext ? $context : [])],
-            files: $files,
-            fileStamps: $fileStamps,
-        );
-
+        // Kept before it leaves: the session may answer — say it lacks its
+        // context — before the send returns, on another request reading this turn.
         $conversation->setContextFingerprint($fingerprint)->setLastTurn($messages, $sendsContext);
         $this->entityManager->flush();
+
+        try {
+            $this->remoteSessions()->sendMessage(
+                sessionId: $sessionId,
+                messages: [...$messages, ...($sendsContext ? $context : [])],
+                files: $files,
+                fileStamps: $fileStamps,
+            );
+        } catch (\Throwable $exception) {
+            // Not sent: the context is not the session's either — sent with the next turn.
+            $conversation->setContextFingerprint($previous);
+            $this->entityManager->flush();
+
+            throw $exception;
+        }
     }
 
     /**
