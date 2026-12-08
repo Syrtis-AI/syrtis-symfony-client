@@ -3,14 +3,14 @@
 namespace SyrtisSymfonyClient\Service;
 
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
+use SyrtisSymfonyClient\Entity\SyrtisConversation;
 use SyrtisSymfonyClient\Interface\ScenarioResolverInterface;
 use SyrtisSymfonyClient\Repository\SyrtisConversationRepository;
 use Wexample\SymfonyAiConversation\Service\AgentConversationService;
+use Wexample\SymfonyConversation\Entity\Conversation;
 use Wexample\SymfonyConversation\Repository\MessageRepository;
 use Wexample\SymfonyConversation\Repository\UserParticipantRepository;
 use Wexample\SymfonyConversation\Service\ConversationChatPropsService;
-use SyrtisSymfonyClient\Entity\SyrtisConversation;
-use Wexample\SymfonyConversation\Entity\Conversation;
 use Wexample\SymfonyConversationDs\Interface\ConversationPinProviderInterface;
 use Wexample\SymfonyConversationDs\Interface\ConversationStarterProviderInterface;
 use Wexample\SymfonyHelpers\Entity\Interfaces\UserEntityInterface;
