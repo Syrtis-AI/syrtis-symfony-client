@@ -8,8 +8,8 @@ use Wexample\SymfonyConversation\Entity\ConversationMessage;
 /**
  * A tool line of a conversation with an agent is one of two things, both json in its body:
  * what the agent called — `name`, `arguments` —, written when Syrtis pushes
- * the call; what the page answered — `tool`, `callId`, `results` —, written
- * when the page sends it. This reads the second, and writes it as Syrtis
+ * the call; what the page answered — `tool`, `callId`, `results`, and the
+ * `arguments` of the call it answers —, written when the page sends it. This reads the second, and writes it as Syrtis
  * takes it: the same shape the Syrtis manager sends back.
  */
 final class ToolResultMessage
@@ -19,7 +19,7 @@ final class ToolResultMessage
     final public const string STAMP_HISTORY = 'history';
 
     /**
-     * @return array{tool: string, callId: string, results: array}|null Null
+     * @return array{tool: string, callId: string, results: array, arguments?: array}|null Null
      *     for a tool message that is a call, or says nothing readable.
      */
     public static function read(ConversationMessage $message): ?array
@@ -34,11 +34,13 @@ final class ToolResultMessage
             'tool' => $body['tool'],
             'callId' => $body['callId'],
             'results' => is_array($body['results'] ?? null) ? $body['results'] : [],
+            // What was asked, for an answer read alone (AgentToolTurnService).
+            ...(is_array($body['arguments'] ?? null) ? ['arguments' => $body['arguments']] : []),
         ];
     }
 
     /**
-     * @param array{tool: string, callId: string, results: array} $result
+     * @param array{tool: string, callId: string, results: array, arguments?: array} $result
      *
      * @return array<string, mixed>
      */
