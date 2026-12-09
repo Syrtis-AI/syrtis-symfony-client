@@ -8,8 +8,9 @@ use Wexample\SymfonyConversation\Entity\ConversationMessage;
 /**
  * A tool line of a conversation with an agent is one of two things, both json in its body:
  * what the agent called — `name`, `arguments` —, written when Syrtis pushes
- * the call; what the page answered — `tool`, `callId`, `results`, and the
- * `arguments` of the call it answers —, written when the page sends it. This reads the second, and writes it as Syrtis
+ * the call; what the page answered — `tool`, `callId`, `results`, the
+ * `arguments` of the call it answers, and how to use the answer (`usage`) —,
+ * written when the page sends it. This reads the second, and writes it as Syrtis
  * takes it: the same shape the Syrtis manager sends back.
  */
 final class ToolResultMessage
@@ -19,7 +20,7 @@ final class ToolResultMessage
     final public const string STAMP_HISTORY = 'history';
 
     /**
-     * @return array{tool: string, callId: string, results: array, arguments?: array, toolCallId?: string}|null Null
+     * @return array{tool: string, callId: string, results: array, arguments?: array, toolCallId?: string, usage?: list<string>}|null Null
      *     for a tool message that is a call, or says nothing readable.
      */
     public static function read(ConversationMessage $message): ?array
@@ -39,11 +40,15 @@ final class ToolResultMessage
             // The call it answers, by Syrtis's id of it: handed back to the model
             // as that call's own answer.
             ...(is_string($body['toolCallId'] ?? null) ? ['toolCallId' => $body['toolCallId']] : []),
+            // How to use what was answered, as the tool itself says it
+            // (symfony-ai-conversation, AgentPageAnswerService): a scenario
+            // shows it beside the answer.
+            ...(is_array($body['usage'] ?? null) ? ['usage' => array_values(array_filter($body['usage'], is_string(...)))] : []),
         ];
     }
 
     /**
-     * @param array{tool: string, callId: string, results: array, arguments?: array, toolCallId?: string} $result
+     * @param array{tool: string, callId: string, results: array, arguments?: array, toolCallId?: string, usage?: list<string>} $result
      *
      * @return array<string, mixed>
      */
