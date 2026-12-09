@@ -116,7 +116,7 @@ final readonly class SyrtisConversationService
 
         $this->sendTurn(
             $conversation,
-            [...$words, ...$this->filesSaid($files, [] === $words), ...$this->currentPage()],
+            [...$words, ...$this->filesSaid($files, [] === $words), ...$this->currentPage($conversation)],
             $parts,
             $fileStamps,
         );
@@ -258,12 +258,15 @@ final readonly class SyrtisConversationService
      * labels on screen are in that language, whatever they write in. Read
      * from the request their page made: what they wrote, or what came of the
      * agent's calls — posted from the page they ran on, the one reached after
-     * a navigation. None outside a request of their page: a back tool
-     * answered on Syrtis' callback says nothing of where they are.
+     * a navigation. With it, the frame of that page as it stands (`title`,
+     * `outline`, `links`: AgentConversation::$pageOutline, sent by the page
+     * with the same request): the scenario shows the agent the page of now,
+     * never one read before. None outside a request of their page: a back
+     * tool answered on Syrtis' callback says nothing of where they are.
      *
      * @return list<array<string, mixed>>
      */
-    private function currentPage(): array
+    private function currentPage(SyrtisConversation $conversation): array
     {
         $request = $this->requestStack->getCurrentRequest();
 
@@ -284,7 +287,8 @@ final readonly class SyrtisConversationService
             'content' => json_encode([
                 'interfaceLanguage' => $request->getLocale(),
                 'page' => $page,
-            ], JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR),
+                ...array_intersect_key($conversation->getPageOutline() ?? [], ['title' => true, 'outline' => true, 'links' => true]),
+            ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
         ]];
     }
 
@@ -328,7 +332,7 @@ final readonly class SyrtisConversationService
         $this->sendTurn($conversation, [...array_map(
             static fn (ConversationMessage $result): array => ToolResultMessage::toSyrtis(ToolResultMessage::read($result)),
             $results,
-        ), ...$this->currentPage()]);
+        ), ...$this->currentPage($conversation)]);
     }
 
     /**
