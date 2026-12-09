@@ -18,6 +18,7 @@ use Wexample\SymfonyAiConversation\Service\AgentConversationService;
 use Wexample\SymfonyConversation\Entity\ConversationMessage;
 use Wexample\SymfonyConversation\Service\ConversationService;
 use Wexample\SymfonyHelpers\Entity\Interfaces\UserEntityInterface;
+use Wexample\SymfonyLoader\Service\AgentToolNoticeService;
 
 /**
  * The conversations of people with Syrtis: the one held here, its two
@@ -71,6 +72,7 @@ final readonly class SyrtisConversationService
         private RequestStack $requestStack,
         private AgentToolCatalogService $toolCatalog,
         private AgentBackToolsService $backTools,
+        private AgentToolNoticeService $notices,
     ) {
     }
 
@@ -273,8 +275,8 @@ final readonly class SyrtisConversationService
      * agent's calls — posted from the page they ran on, the one reached after
      * a navigation. With it, the frame of that page as it stands (`title`,
      * `outline`, `links`: AgentConversation::$pageOutline, sent by the page
-     * with the same request): the scenario shows the agent the page of now,
-     * never one read before. None outside a request of their page: a back
+     * with the same request), and how to read it (`usage`): the scenario
+     * shows the agent the page of now, never one read before. None outside a request of their page: a back
      * tool answered on Syrtis' callback says nothing of where they are.
      *
      * @return list<array<string, mixed>>
@@ -294,13 +296,19 @@ final readonly class SyrtisConversationService
             return [];
         }
 
+        $frame = array_intersect_key($conversation->getPageOutline() ?? [], ['title' => true, 'outline' => true, 'links' => true]);
+
         return [[
             'name' => self::MESSAGE_CURRENT_PAGE,
             'contentType' => Message::CONTENT_TYPE_JSON,
             'content' => json_encode([
                 'interfaceLanguage' => $request->getLocale(),
                 'page' => $page,
-                ...array_intersect_key($conversation->getPageOutline() ?? [], ['title' => true, 'outline' => true, 'links' => true]),
+                ...$frame,
+                // How to read the frame, as the tool reading the page says it
+                // (symfony-loader, AgentToolNoticeService): the scenario shows
+                // it beside the frame, writing none of its own.
+                ...(($usage = $this->notices->forFrame($frame)) ? ['usage' => $usage] : []),
             ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
         ]];
     }
