@@ -39,6 +39,14 @@ class SyrtisConversation extends AgentConversation
     protected ?string $contextFingerprint = null;
 
     /**
+     * The page the agent was last shown, as sent to the session
+     * (`CURRENT_PAGE`), by its fingerprint: the same page is not sent again
+     * — the scenario reads the last one of the conversation.
+     */
+    #[ORM\Column(type: Types::STRING, length: 64, nullable: true)]
+    protected ?string $pageFingerprint = null;
+
+    /**
      * The last turn sent — its messages, its files aside — and whether the
      * context went with it: sent again, with the context, when the session
      * lacked it; never twice in a row.
@@ -83,6 +91,18 @@ class SyrtisConversation extends AgentConversation
     public function setContextFingerprint(?string $contextFingerprint): static
     {
         $this->contextFingerprint = $contextFingerprint;
+
+        return $this;
+    }
+
+    public function getPageFingerprint(): ?string
+    {
+        return $this->pageFingerprint;
+    }
+
+    public function setPageFingerprint(?string $pageFingerprint): static
+    {
+        $this->pageFingerprint = $pageFingerprint;
 
         return $this;
     }

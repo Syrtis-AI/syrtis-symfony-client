@@ -138,7 +138,7 @@ final readonly class SyrtisConversationService
             throw new \LogicException(sprintf('The session %s asks for its context again, the turn sent carrying it: its scenario does not read it.', $conversation->getRemoteId()));
         }
 
-        $conversation->setContextFingerprint(null);
+        $conversation->setContextFingerprint(null)->setPageFingerprint(null);
         $this->sendTurn($conversation, $turn['messages']);
     }
 
@@ -161,21 +161,34 @@ final readonly class SyrtisConversationService
         $previous = $conversation->getContextFingerprint();
         $sendsContext = $fingerprint !== $previous;
 
+        // The page shown, sent only when it is not the one sent last: the
+        // scenario reads the last of the conversation.
+        $pages = array_filter($messages, static fn (array $message): bool => self::MESSAGE_CURRENT_PAGE === ($message['name'] ?? null));
+        $pageFingerprint = $pages ? hash('sha256', json_encode(array_values($pages), JSON_THROW_ON_ERROR)) : null;
+        $previousPage = $conversation->getPageFingerprint();
+        $sent = null === $pageFingerprint || $pageFingerprint !== $previousPage
+            ? $messages
+            : array_values(array_diff_key($messages, $pages));
+
         // Kept before it leaves: the session may answer — say it lacks its
-        // context — before the send returns, on another request reading this turn.
+        // context — before the send returns, on another request reading this
+        // turn. The turn kept whole, its page with it: sent again, it is sent
+        // to a session that may have none.
         $conversation->setContextFingerprint($fingerprint)->setLastTurn($messages, $sendsContext);
+        $conversation->setPageFingerprint($pageFingerprint ?? $previousPage);
         $this->entityManager->flush();
 
         try {
             $this->remoteSessions()->sendMessage(
                 sessionId: $sessionId,
-                messages: [...$messages, ...($sendsContext ? $context : [])],
+                messages: [...$sent, ...($sendsContext ? $context : [])],
                 files: $files,
                 fileStamps: $fileStamps,
             );
         } catch (\Throwable $exception) {
-            // Not sent: the context is not the session's either — sent with the next turn.
-            $conversation->setContextFingerprint($previous);
+            // Not sent: the context is not the session's either, nor the
+            // page — sent with the next turn.
+            $conversation->setContextFingerprint($previous)->setPageFingerprint($previousPage);
             $this->entityManager->flush();
 
             throw $exception;
@@ -359,7 +372,8 @@ final readonly class SyrtisConversationService
                     ?? implode(' · ', array_filter([$holder?->getLabel(), (new \DateTimeImmutable())->format('Y-m-d H:i')])),
             );
 
-            $conversation->setRemoteId($remote->getId());
+            // A new session holds no page yet: the next one is sent, whatever was sent before.
+            $conversation->setRemoteId($remote->getId())->setPageFingerprint(null);
             $this->entityManager->flush();
         }
 
