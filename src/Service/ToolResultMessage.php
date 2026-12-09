@@ -19,7 +19,7 @@ final class ToolResultMessage
     final public const string STAMP_HISTORY = 'history';
 
     /**
-     * @return array{tool: string, callId: string, results: array, arguments?: array}|null Null
+     * @return array{tool: string, callId: string, results: array, arguments?: array, toolCallId?: string}|null Null
      *     for a tool message that is a call, or says nothing readable.
      */
     public static function read(ConversationMessage $message): ?array
@@ -36,11 +36,14 @@ final class ToolResultMessage
             'results' => is_array($body['results'] ?? null) ? $body['results'] : [],
             // What was asked, for an answer read alone (AgentToolTurnService).
             ...(is_array($body['arguments'] ?? null) ? ['arguments' => $body['arguments']] : []),
+            // The call it answers, by Syrtis's id of it: handed back to the model
+            // as that call's own answer.
+            ...(is_string($body['toolCallId'] ?? null) ? ['toolCallId' => $body['toolCallId']] : []),
         ];
     }
 
     /**
-     * @param array{tool: string, callId: string, results: array, arguments?: array} $result
+     * @param array{tool: string, callId: string, results: array, arguments?: array, toolCallId?: string} $result
      *
      * @return array<string, mixed>
      */
