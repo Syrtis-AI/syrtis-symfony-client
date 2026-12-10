@@ -1,6 +1,6 @@
 # symfony-client
 
-Version: 14.0.0
+Version: 15.0.0
 
 Syrtis as the engine behind the conversations of symfony-ai-conversation: a session of the app is a session on Syrtis, what the agent says comes back to the app
 
