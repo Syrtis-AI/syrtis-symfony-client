@@ -166,6 +166,10 @@ class SyrtisCallbackController extends AbstractApiController
     private static function bodyOf(array $remote, array $calls): string
     {
         $content = $remote['content'] ?? null;
+
+        if (self::CONTENT_TYPE_ERROR === ($remote['contentType'] ?? null)) {
+            return self::errorSentenceOf($content);
+        }
         $index = array_search($remote['id'], $calls, true);
         // Read as objects, not arrays: an empty `arguments: {}` written back
         // as `[]` is a list to the page, not the arguments it was.
@@ -173,6 +177,22 @@ class SyrtisCallbackController extends AbstractApiController
 
         if (false !== $index && count($calls) > 1 && $call instanceof \stdClass) {
             $content = (object) AgentToolTurnHelper::place(get_object_vars($call), $index, $calls);
+        }
+
+        return is_string($content) ? $content : json_encode($content, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    }
+
+    /**
+     * An error's line, as every error line of a conversation reads: the
+     * sentence the norm gives it (`process/error`'s `message`), its details
+     * left in the session they came from.
+     */
+    private static function errorSentenceOf(mixed $content): string
+    {
+        $error = is_string($content) ? json_decode($content, true) : $content;
+
+        if (is_array($error) && is_string($error['message'] ?? null) && '' !== $error['message']) {
+            return $error['message'];
         }
 
         return is_string($content) ? $content : json_encode($content, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
